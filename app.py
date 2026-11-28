@@ -52,4 +52,4 @@ def get_chamado_by_id(chamado_id):
     for chamado in chamados:
         if chamado["id"] == chamado_id:
             return chamado, 200
-    return {"message": "Chamado não encontrando"}, 404
+    return {"mensagem": "Chamado não encontrado"}, 404
