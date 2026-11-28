@@ -21,28 +21,24 @@ def inicio():
 
 @app.post("/chamados")
 def criar_chamados():
-    """"Salva o Chamado"""
-
-    # declara as variáveis globais
+    """Salva o chamado"""
     global chamados
     global proximo_id
 
-    #obtem conteúdo enviado via POST ---> lembrar de importar request
+    # obtém conteúdo enviado via POST
     chamado = request.get_json()
 
-    # adiciona um id ao chamado
+    # adiciona id e status inicial ao chamado
     chamado["id"] = proximo_id
+    chamado["status"] = "aberto"
 
-    # adiciona o novo chamado a nossa lista de chamados
+    # adiciona o novo chamado à nossa lista de chamados
     chamados.append(chamado)
 
     # incrementa o proximo_id
     proximo_id += 1
 
-    return{
-        "message": "Chamado criado",
-        "chamado": chamado
-    }, 200
+    return chamado, 201
 
 @app.get("/chamados")
 def get_chamados():
