@@ -38,7 +38,10 @@ def criar_chamados():
     # incrementa o proximo_id
     proximo_id += 1
 
-    return chamado, 201
+    return{
+        "mensagem": "Chamado criado",
+        "chamado": chamado
+    }, 201
 
 @app.get("/chamados")
 def get_chamados():
@@ -53,3 +56,24 @@ def get_chamado_by_id(chamado_id):
         if chamado["id"] == chamado_id:
             return chamado, 200
     return {"mensagem": "Chamado não encontrado"}, 404
+
+@app.put("/chamados/<int:chamado_id>")
+def update_chamado(chamado_id):
+    #1 - Localizar o chamado que o usuário/cliente quer editar
+    for indice, chamado in enumerate(chamados):
+        if chamado["id"] == chamado_id:
+            # 2 - Obter os dados do cliente
+            dados = request.get_json()
+
+            # 3 -atualizar as informações
+            dados["id"] = chamado_id
+            chamados[indice] = dados
+
+            # 4 - retornar o chamado para o cliente
+            return{
+                "mensagem": "Chamado editado",
+                "chamado": dados
+            }, 200
+
+    return {"mensagem": "Chamado não encontrado"
+    }, 404
