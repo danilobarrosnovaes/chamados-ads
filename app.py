@@ -77,3 +77,15 @@ def update_chamado(chamado_id):
 
     return {"mensagem": "Chamado não encontrado"
     }, 404
+@app.delete("/chamados/<int:chamado_id>")
+def delete_chamado(chamado_id):
+    #1 - Localizar o chamado que o usuário/cliente quer excluir
+    for indice, chamado in enumerate(chamados):
+        if chamado["id"] == chamado_id:
+            # 2 - Excluir o chamado da lista
+            chamados.pop(indice)
+            return{
+                "mensagem": "Chamado removido com sucesso"
+            }, 204
+    return {"mensagem": "Chamado não encontrado"
+        }, 404    
