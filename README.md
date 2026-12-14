@@ -18,7 +18,7 @@ API REST desenvolvida em Python com Flask, SQLite e documentação interativa vi
 
 1. **Clone o repositório:**
    ```bash
-   git clone [https://github.com/danilobarrosnovaes/chamados-ads.git](https://github.com/danilobarrosnovaes/chamados-ads.git)
+   git clone https://github.com/danilobarrosnovaes/chamados-ads.git
    cd chamados-ads
    ```
 
