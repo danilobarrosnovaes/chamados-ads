@@ -1,110 +1,93 @@
-# API de Chamados de Suporte (chamados-ads)
+# API de Chamados (SQLite)
 
-**Estudante:** Danilo Barros de Novaes — **Disciplina:** ADS 0021 Programação Web
+API REST desenvolvida em Python com Flask, SQLite e documentação interativa via Flasgger (Swagger UI) para a disciplina **ADS 0021 - Programação Web** (UFCA).
 
-## Objetivo
+**Aluno:** Danilo Barros de Novaes  
+**Matrícula:** 2025013183
 
-Completar o CRUD de chamados de suporte em memória desenvolvido em Flask (cadastro, listagem, consulta por identificador, atualização e exclusão), documentar todas as operações com **Flasgger (Swagger 2.0)** e validar o funcionamento por meio de testes manuais na **Swagger UI**.
+---
 
-## Como instalar as dependências
+## Requisitos
 
-Certifique-se de ter o `uv` instalado e execute o comando abaixo na raiz do projeto:
+- Python 3.12+
+- [uv](https://docs.astral.sh/uv/) instalado para gerenciamento de ambiente virtual e dependências
 
-```bash
-uv sync --locked
-```
+---
 
-## Como executar a aplicação
+## Instalação e Execução
 
-Para iniciar o servidor Flask, execute:
+1. **Clone o repositório:**
+   ```bash
+   git clone [https://github.com/danilobarrosnovaes/chamados-ads.git](https://github.com/danilobarrosnovaes/chamados-ads.git)
+   cd chamados-ads
+   ```
 
-```bash
-uv run flask --app app run
-```
+2. **Instale as dependências com o `uv`:**
+   ```bash
+   uv sync --locked
+   ```
 
-A aplicação ficará disponível em `http://127.0.0.1:5000`.
+3. **Inicialize o banco de dados SQLite:**
+   ```bash
+   uv run flask --app app init-db
+   ```
+   > O comando cria o arquivo local `instance/chamados.sqlite` a partir do `schema.sql` utilizando `CREATE TABLE IF NOT EXISTS`, permitindo inicializar um banco novo sem apagar registros de um banco já existente. A pasta `instance/` está listada no `.gitignore`.
 
-## Documentação da API (Swagger / Flasgger)
+4. **Inicie a API:**
+   ```bash
+   uv run flask --app app run
+   ```
 
-Com o servidor em execução, acesse:
+A API ficará disponível em `http://127.0.0.1:5000`.
 
-- **Swagger UI (interface interativa):** `http://127.0.0.1:5000/apidocs/`
-- **Especificação OpenAPI / Swagger 2.0 (JSON):** `http://127.0.0.1:5000/apispec_1.json`
+---
 
-## Endpoints disponíveis
+## Documentação da API (Swagger UI)
 
-| Método   | Rota                     | Descrição                                           | Status de retorno                   |
-| :------- | :----------------------- | :-------------------------------------------------- | :---------------------------------- |
-| `GET`    | `/`                      | Verifica se a API está em funcionamento             | `200 OK`                            |
-| `POST`   | `/chamados`              | Cadastra um novo chamado em memória                 | `201 Created`                       |
-| `GET`    | `/chamados`              | Lista todos os chamados cadastrados (`[]` se vazio) | `200 OK`                            |
-| `GET`    | `/chamados/{chamado_id}` | Consulta um chamado específico pelo identificador   | `200 OK` ou `404 Not Found`         |
-| `PUT`    | `/chamados/{chamado_id}` | Atualiza os campos de um chamado preservando o ID   | `200 OK` ou `404 Not Found`         |
-| `DELETE` | `/chamados/{chamado_id}` | Remove um chamado específico pelo identificador     | `204 No Content` ou `404 Not Found` |
+Com a API em execução, acesse a documentação interativa em:
 
-## Exemplo de cadastro (`POST /chamados`)
+- **Swagger UI:** `http://127.0.0.1:5000/apidocs/`
 
-Com a aplicação em execução, envie uma requisição `POST` para `http://127.0.0.1:5000/chamados` com o cabeçalho `Content-Type: application/json` e o seguinte corpo:
+---
 
+## Endpoints Disponíveis
+
+| Método | Rota | Descrição | Status de Retorno |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/` | Verifica se a API está em funcionamento | `200` |
+| `POST` | `/chamados` | Cadastra um novo chamado com status inicial `aberto` | `201`, `400` |
+| `GET` | `/chamados` | Lista todos os chamados cadastrados (ou `[]` se vazio) | `200` |
+| `GET` | `/chamados/<id>` | Consulta um chamado específico pelo ID | `200`, `404` |
+| `PUT` | `/chamados/<id>` | Atualiza todos os campos de um chamado existente | `200`, `400`, `404` |
+| `DELETE` | `/chamados/<id>` | Exclui um chamado pelo ID | `204`, `404` |
+
+---
+
+## Exemplos de JSON
+
+### Cadastro (`POST /chamados`)
 ```json
 {
-  "titulo": "Impressora sem conexão",
-  "descricao": "A impressora do laboratório não aparece na rede.",
-  "solicitante": "Ana",
-  "prioridade": "media"
+  "titulo": "Impressora não conecta",
+  "descricao": "A impressora não aparece na rede do setor.",
+  "solicitante": "Danilo Novaes",
+  "prioridade": "alta"
 }
 ```
 
-Resposta esperada (`201 Created`):
-
+### Atualização (`PUT /chamados/<id>`)
 ```json
 {
-  "mensagem": "Chamado criado",
-  "chamado": {
-    "id": 1,
-    "titulo": "Impressora sem conexão",
-    "descricao": "A impressora do laboratório não aparece na rede.",
-    "solicitante": "Ana",
-    "prioridade": "media",
-    "status": "aberto"
-  }
-}
-```
-
-## Exemplo de atualização (`PUT /chamados/1`)
-
-Envie uma requisição `PUT` com `Content-Type: application/json`:
-
-```json
-{
-  "titulo": "Impressora sem conexão (atualizado)",
+  "titulo": "Impressora não conecta (atualizado)",
   "descricao": "Cabo de rede verificado, aguardando troca do switch.",
-  "solicitante": "Ana",
-  "prioridade": "alta",
+  "solicitante": "Danilo Novaes",
+  "prioridade": "media",
   "status": "em andamento"
 }
 ```
 
-## Outras respostas esperadas
+---
 
-- **Rota inicial (`GET /` — `200 OK`):**
+## Testes
 
-```json
-{
-  "mensagem": "API de chamados em funcionamento"
-}
-```
-
-- **Chamado inexistente (`GET`, `PUT` ou `DELETE` em `/chamados/999` — `404 Not Found`):**
-
-```json
-{
-  "mensagem": "Chamado não encontrado"
-}
-```
-
-- **Exclusão bem-sucedida (`DELETE /chamados/1`):** retorna status `204 No Content`, sem corpo.
-
-## Testes manuais
-
-O registro completo dos 10 cenários de teste executados via Swagger UI está disponível no arquivo [`TESTES.md`](TESTES.md).
+O registro completo dos testes de persistência em SQLite (incluindo reinicialização da API, isolamento entre registros e testes com IDs inexistentes) está documentado em [`TESTES.md`](./TESTES.md).

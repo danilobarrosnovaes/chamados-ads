@@ -1,117 +1,105 @@
-# Registro de Testes Manuais — API de Chamados (Swagger UI)
+# Registro de Testes - API de Chamados (SQLite)
 
-## Cenário 1 — Listar sem registros
+**Ferramenta utilizada:** Swagger UI (`http://127.0.0.1:5000/apidocs/`)  
+**Ambiente:** API executada localmente via `uv run flask --app app run` com banco `instance/chamados.sqlite`
 
-- **Operação executada:** `GET /chamados`
-- **Resultado esperado:** HTTP 200 e array vazio `[]`
-- **Status e resultado observados:** HTTP 200, corpo `[]`
-- **Status do teste:** Sucesso
+> **Observação sobre os IDs:** Como o SQLite utiliza `AUTOINCREMENT` e houve testes anteriores antes de zerar a tabela, os novos registros receberam os IDs `3` e `4`.
 
-## Cenário 2 — Cadastrar dois chamados diferentes
+---
 
-- **Operação executada:** `POST /chamados` (2 requisições)
-- **JSON enviado (Chamado 1):**
+## 1. Listagem inicial e cadastro com persistência
 
-```json
-{
-  "titulo": "Impressora não conecta",
-  "descricao": "A impressora não aparece na rede do setor.",
-  "solicitante": "Danilo Novaes",
-  "prioridade": "alta"
-}
-```
+### 1.1 Listagem com o banco vazio
+- **Requisição:** `GET /chamados`
+- **Status esperado / obtido:** `200 OK`
+- **Resultado:** Retornou `[]` com a tabela vazia.
 
-- **JSON enviado (Chamado 2):**
+### 1.2 Cadastro de dois chamados
+- **Requisição 1:** `POST /chamados`
+  - **Body enviado:**
+    ```json
+    {
+      "titulo": "Impressora não conecta",
+      "descricao": "A impressora não aparece na rede do setor.",
+      "solicitante": "Danilo Novaes",
+      "prioridade": "alta"
+    }
+    ```
+  - **Status esperado / obtido:** `201 Created`
+  - **ID retornado:** `3` (com `"status": "aberto"`).
 
-```json
-{
-  "titulo": "Erro no login do sistema",
-  "descricao": "Usuário recebe mensagem de credenciais inválidas.",
-  "solicitante": "Maria Silva",
-  "prioridade": "media"
-}
-```
+- **Requisição 2:** `POST /chamados`
+  - **Body enviado:**
+    ```json
+    {
+      "titulo": "Impressora não conecta",
+      "descricao": "A impressora não aparece na rede do setor.",
+      "solicitante": "Danilo Novaes",
+      "prioridade": "alta"
+    }
+    ```
+  - **Status esperado / obtido:** `201 Created`
+  - **ID retornado:** `4` (com `"status": "aberto"`).
 
-- **Resultado esperado:** HTTP 201 em ambos, com IDs distintos e status inicial `aberto`
-- **Status e resultado observados:** HTTP 201 em ambos; gerados ID `1` e ID `2` com `status: "aberto"`
-- **Status do teste:** Sucesso
+### 1.3 Reinicialização da API e consulta do registro
+- **Ação:** Servidor Flask interrompido (`Ctrl + C`) e iniciado novamente com `uv run flask --app app run`.
+- **Requisição:** `GET /chamados/3`
+- **Status esperado / obtido:** `200 OK`
+- **Resultado:** O chamado de ID `3` continuou persistido no SQLite com todos os dados originais.
 
-## Cenário 3 — Listar os chamados
+---
 
-- **Operação executada:** `GET /chamados`
-- **Resultado esperado:** HTTP 200 com os dois registros cadastrados
-- **Status e resultado observados:** HTTP 200 retornando array com os chamados de ID `1` e `2`
-- **Status do teste:** Sucesso
+## 2. Atualização com persistência e isolamento
 
-## Cenário 4 — Consultar cada chamado pelo ID
+### 2.1 Atualização do chamado de ID `3`
+- **Requisição:** `PUT /chamados/3`
+  - **Body enviado:**
+    ```json
+    {
+      "titulo": "Impressora não conecta (atualizado)",
+      "descricao": "Cabo de rede verificado, aguardando troca do switch.",
+      "solicitante": "Danilo Novaes",
+      "prioridade": "media",
+      "status": "em andamento"
+    }
+    ```
+- **Status esperado / obtido:** `200 OK`
+- **Resultado:** Retornou o chamado com os campos atualizados preservando o `"id": 3`.
 
-- **Operação executada:** `GET /chamados/1` e `GET /chamados/2`
-- **Resultado esperado:** HTTP 200 e os dados correspondentes a cada ID
-- **Status e resultado observados:** HTTP 200 em ambas as consultas com os dados corretos
-- **Status do teste:** Sucesso
+### 2.2 Reinicialização da API e conferência dos dados
+- **Ação:** Servidor Flask interrompido (`Ctrl + C`) e iniciado novamente.
+- **Requisição:** `GET /chamados/3`
+- **Status esperado / obtido:** `200 OK`
+- **Resultado:** Os dados atualizados do chamado `3` permaneceram salvos no banco.
 
-## Cenário 5 — Atualizar o primeiro chamado
+### 2.3 Verificação de isolamento após atualização
+- **Requisição:** `GET /chamados/4`
+- **Status esperado / obtido:** `200 OK`
+- **Resultado:** O chamado `4` manteve exatamente os mesmos dados originais (`status: "aberto"`), confirmando que a atualização do ID `3` não afetou os demais registros.
 
-- **Operação executada:** `PUT /chamados/1`
-- **JSON enviado:**
+---
 
-```json
-{
-  "titulo": "Impressora não conecta (atualizado)",
-  "descricao": "Cabo de rede verificado, aguardando troca do switch.",
-  "solicitante": "Danilo Novaes",
-  "prioridade": "media",
-  "status": "em andamento"
-}
-```
+## 3. Exclusão com persistência e isolamento
 
-- **Resultado esperado:** HTTP 200, mesmo ID (`1`) e campos atualizados
-- **Status e resultado observados:** HTTP 200, ID `1` preservado e campos atualizados
-- **Status do teste:** Sucesso
+### 3.1 Exclusão do chamado de ID `3`
+- **Requisição:** `DELETE /chamados/3`
+- **Status esperado / obtido:** `204 No Content` (sem corpo na resposta).
 
-## Cenário 6 — Consultar os dois chamados novamente
+### 3.2 Reinicialização da API e confirmação da exclusão
+- **Ação:** Servidor Flask interrompido (`Ctrl + C`) e iniciado novamente.
+- **Requisição:** `GET /chamados/3`
+- **Status esperado / obtido:** `404 Not Found`
+- **Resultado:** Retornou `{"mensagem": "Chamado não encontrado"}`.
 
-- **Operação executada:** `GET /chamados/1` e `GET /chamados/2`
-- **Resultado esperado:** Primeiro chamado atualizado e segundo preservado
-- **Status e resultado observados:** HTTP 200 em ambos; ID `1` com novos dados e ID `2` inalterado
-- **Status do teste:** Sucesso
+### 3.3 Verificação de isolamento após exclusão
+- **Requisição:** `GET /chamados/4`
+- **Status esperado / obtido:** `200 OK`
+- **Resultado:** O chamado `4` permaneceu intacto na tabela `chamados`, confirmando que a exclusão do ID `3` não modificou os demais registros.
 
-## Cenário 7 — Excluir o primeiro chamado
+---
 
-- **Operação executada:** `DELETE /chamados/1`
-- **Resultado esperado:** HTTP 204, sem corpo
-- **Status e resultado observados:** HTTP 204 sem conteúdo no corpo da resposta
-- **Status do teste:** Sucesso
+## 4. Testes com ID inexistente (`30`)
 
-## Cenário 8 — Consultar o chamado excluído
-
-- **Operação executada:** `GET /chamados/1`
-- **Resultado esperado:** HTTP 404 e mensagem JSON informando que não foi encontrado
-- **Status e resultado observados:** HTTP 404 com `{"mensagem": "Chamado não encontrado"}`
-- **Status do teste:** Sucesso
-
-## Cenário 9 — Listar novamente
-
-- **Operação executada:** `GET /chamados`
-- **Resultado esperado:** HTTP 200 contendo apenas o segundo chamado
-- **Status e resultado observados:** HTTP 200 retornando array apenas com o chamado de ID `2`
-- **Status do teste:** Sucesso
-
-## Cenário 10 — Atualizar e excluir um ID inexistente
-
-- **Operação executada:** `PUT /chamados/99` e `DELETE /chamados/99`
-- **JSON enviado no PUT:**
-
-```json
-{
-  "titulo": "Teste inexistente",
-  "descricao": "Tentativa de edição em ID inexistente.",
-  "solicitante": "Danilo Novaes",
-  "prioridade": "baixa",
-  "status": "aberto"
-}
-```
-
-- **Resultado esperado:** HTTP 404 em ambas as operações, sem alterar os registros existentes
-- **Status e resultado observados:** HTTP 404 com `{"mensagem": "Chamado não encontrado"}` em ambas; chamado de ID `2` preservado
-- **Status do teste:** Sucesso
+- **Consulta (`GET /chamados/30`):** retornou `404 Not Found` com `{"mensagem": "Chamado não encontrado"}`.
+- **Atualização (`PUT /chamados/30`):** retornou `404 Not Found` com `{"mensagem": "Chamado não encontrado"}`.
+- **Exclusão (`DELETE /chamados/30`):** retornou `404 Not Found` com `{"mensagem": "Chamado não encontrado"}`.
